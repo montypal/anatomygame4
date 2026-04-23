@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anatomy Academy: Final Prep</title>
+    <style>
+        :root {
+            --primary: #2980b9;
+            --secondary: #3498db;
+            --team1: #8e44ad;
+            --team2: #e67e22;
+            --success: #27ae60;
+            --danger: #e74c3c;
+            --bg-color: #f4f6f7; 
+            --text-color: #2c3e50;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-image: radial-gradient(circle at top right, #e8f8f5, transparent 400px),
+                              radial-gradient(circle at bottom left, #ebf5fb, transparent 400px);
+        }
+
+        .container {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 850px;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            position: relative;
+            border-top: 8px solid var(--primary);
+        }
+
+        h1, h2 { text-align: center; color: var(--primary); margin-top: 0; }
+        h1 { font-size: 2.4rem; margin-bottom: 5px; }
+        h2 { font-size: 1.5rem; color: var(--secondary); margin-bottom: 25px; }
+        
+        /* Scoreboard (Top Right) */
+        #scoreboard {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            display: none;
+            flex-direction: column;
+            background: white;
+            padding: 15px 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-left: 6px solid var(--primary);
+            z-index: 1000;
+        }
+        .score-row { display: flex; justify-content: space-between; gap: 25px; margin-bottom: 8px; }
+        .score-t1 { color: var(--team1); }
+        .score-t2 { color: var(--team2); }
+        .q-tracker { font-size: 1rem; color: #7f8c8d; text-align: right; border-top: 2px solid #ecf0f1; padding-top: 8px; margin-top: 5px; }
+        
+        .turn-indicator {
+            text-align: center;
+            font-size: 1.6rem;
+            font-weight: bold;
+            margin-bottom: 25px;
+            padding: 12px;
+            border-radius: 10px;
+            color: white;
+            transition: background-color 0.3s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        /* Player Selection */
+        .player-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin: 30px 0;
+        }
+        .player-label {
+            display: flex;
+            align-items: center;
+            background: #f8f9f9;
+            padding: 15px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: 2px solid #bdc3c7;
+            transition: all 0.2s;
+            min-width: 150px;
+        }
+        .player-label:hover { border-color: var(--primary); background: #ebf5fb; }
+        .player-label input { margin-right: 15px; transform: scale(1.5); }
+
+        /* Teams Reveal */
+        .teams-container {
+            display: flex;
+            gap: 25px;
+            margin: 30px 0;
+        }
+        .team-box {
+            flex: 1;
+            padding: 25px;
+            border-radius: 12px;
+            color: white;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .team1-box { background-color: var(--team1); }
+        .team2-box { background-color: var(--team2); }
+        .team-box ul { list-style-type: none; padding: 0; font-size: 1.4rem; line-height: 2; font-weight: bold;}
+
+        /* Questions */
+        #question-text { font-size: 1.5rem; line-height: 1.5; margin-bottom: 25px; font-weight: 700; color: #2c3e50; }
+        .options-grid { display: flex; flex-direction: column; gap: 12px; }
+        
+        button.option-btn {
+            background: white; border: 2px solid #bdc3c7; color: var(--text-color);
+            padding: 18px; border-radius: 10px; font-size: 1.15rem; cursor: pointer;
+            text-align: left; transition: all 0.2s; font-weight: 600;
+        }
+        button.option-btn:hover:not(:disabled) { background-color: #ebf5fb; border-color: var(--primary); transform: translateX(5px); }
+        button.option-btn.correct { background-color: #d5f5e3 !important; border-color: var(--success) !important; color: #145a32 !important; }
+        button.option-btn.wrong { background-color: #fadbd8 !important; border-color: var(--danger) !important; color: #7b241c !important; }
+        button.option-btn:disabled { cursor: not-allowed; opacity: 0.9; transform: none; }
+
+        /* Feedback Area */
+        #feedback-area {
+            margin-top: 30px; padding: 25px; border-radius: 10px; display: none;
+            line-height: 1.6; font-size: 1.15rem; font-weight: 500;
+        }
+        #feedback-area.show-correct { display: block; background-color: #d5f5e3; border-left: 6px solid var(--success); color: #145a32; }
+        #feedback-area.show-wrong { display: block; background-color: #fadbd8; border-left: 6px solid var(--danger); color: #7b241c; }
+
+        /* Controls */
+        .btn-primary {
+            background: var(--primary); color: white; border: none; padding: 18px 30px;
+            border-radius: 10px; font-size: 1.3rem; font-weight: bold; cursor: pointer;
+            display: block; width: 100%; margin-top: 25px; transition: background 0.2s;
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+        .btn-primary:hover { background: #2471a3; }
+        
+        #next-btn { display: none; background: #27ae60; margin-top: 30px;}
+        #next-btn:hover { background: #1e8449; }
+        #end-btn { background: transparent; border: none; color: #7f8c8d; text-decoration: underline; cursor: pointer; font-size: 1.1rem; width: auto; margin: 25px auto 0 auto; display: block; text-transform: none; letter-spacing: 0;}
+        #end-btn:hover { color: var(--danger); }
+
+        .hidden { display: none !important; }
+
+        /* Joke Milestone Modal */
+        #milestone-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); z-index: 9999;
+            display: flex; justify-content: center; align-items: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+        }
+        #milestone-overlay.active { opacity: 1; pointer-events: auto; }
+        .milestone-card {
+            background: linear-gradient(135deg, #f39c12, #d35400);
+            padding: 40px; border-radius: 25px; text-align: center; color: white;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.6); transform: scale(0.5);
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-width: 550px;
+            border: 4px solid white;
+        }
+        #milestone-overlay.active .milestone-card { transform: scale(1); }
+        .milestone-icon {
+            font-size: 6rem; margin-bottom: 10px; display: inline-block;
+            animation: bounce 2s infinite ease-in-out;
+        }
+        .milestone-card h1 { color: #ffffff; font-size: 2.2rem; margin-top: 0; margin-bottom: 20px; text-transform: uppercase; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);}
+        .milestone-card p { font-size: 1.3rem; line-height: 1.6; margin: 10px 0; }
+        .btn-continue {
+            background: white; color: #d35400; border: none; padding: 15px 30px;
+            border-radius: 10px; font-size: 1.2rem; font-weight: bold; cursor: pointer;
+            margin-top: 25px; transition: transform 0.2s;
+        }
+        .btn-continue:hover { transform: scale(1.05); }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0) rotate(-5deg); }
+            50% { transform: translateY(-15px) rotate(5deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="milestone-overlay">
+        <div class="milestone-card">
+            <div class="milestone-icon" id="milestone-icon">😂</div>
+            <h1 id="milestone-title">Joke Break!</h1>
+            <p id="milestone-q" style="font-weight: bold; font-style: italic;"></p>
+            <p id="milestone-a" style="font-size: 1.5rem; font-weight: 800; color: #fff8e7;"></p>
+            <button class="btn-continue" onclick="closeMilestone()">Back to the Game!</button>
+        </div>
+    </div>
+
+    <div id="scoreboard">
+        <div class="score-row">
+            <span class="score-t1">Team 1: <span id="s1">0</span></span>
+            <span class="score-t2">Team 2: <span id="s2">0</span></span>
+        </div>
+        <div class="q-tracker">Q: <span id="q-counter">1</span> / <span id="q-total"></span></div>
+    </div>
+
+    <div class="container">
+        <div id="turn-banner" class="turn-indicator hidden"></div>
+
+        <div id="screen-selection">
+            <h1>Anatomy Academy: Final Prep</h1>
+            <h2>Player Setup</h2>
+            <div class="player-grid">
+                <label class="player-label"><input type="checkbox" value="Ian" checked> Ian</label>
+                <label class="player-label"><input type="checkbox" value="Austin" checked> Austin</label>
+                <label class="player-label"><input type="checkbox" value="Aria" checked> Aria</label>
+                <label class="player-label"><input type="checkbox" value="Allison" checked> Allison</label>
+            </div>
+            <button class="btn-primary" onclick="generateTeams()">Create Teams</button>
+        </div>
+
+        <div id="screen-teams" class="hidden">
+            <h1>Teams Assigned!</h1>
+            <div class="teams-container">
+                <div class="team-box team1-box">
+                    <h2>Team 1</h2>
+                    <ul id="team1-list"></ul>
+                </div>
+                <div class="team-box team2-box">
+                    <h2>Team 2</h2>
+                    <ul id="team2-list"></ul>
+                </div>
+            </div>
+            <button class="btn-primary" onclick="startGame()">Start The Test!</button>
+        </div>
+
+        <div id="screen-game" class="hidden">
+            <div id="question-text">Loading question...</div>
+            <div id="options-container" class="options-grid"></div>
+            <div id="feedback-area">
+                <div id="feedback-text"></div>
+            </div>
+            <button class="btn-primary" id="next-btn" onclick="nextQuestion()">Next Question &rarr;</button>
+            <button id="end-btn" onclick="showResults()">End Test & View Final Scores</button>
+        </div>
+
+        <div id="screen-results" class="hidden" style="text-align: center;">
+            <h1 style="font-size: 2.5rem; margin-bottom:10px;">Test Complete!</h1>
+            <h2 id="winner-text" style="font-size: 2.2rem; margin: 20px 0;"></h2>
+            <div class="teams-container" style="color: black;">
+                <div class="team-box" style="background: #ebf5fb; color: var(--team1); border: 4px solid var(--team1);">
+                    <h3>Team 1 Final</h3>
+                    <p style="font-size: 3.5rem; font-weight: bold; margin: 10px 0;" id="final-s1">0</p>
+                </div>
+                <div class="team-box" style="background: #fdedec; color: var(--team2); border: 4px solid var(--team2);">
+                    <h3>Team 2 Final</h3>
+                    <p style="font-size: 3.5rem; font-weight: bold; margin: 10px 0;" id="final-s2">0</p>
+                </div>
+            </div>
+            <button class="btn-primary" onclick="location.reload()">Study Again</button>
+        </div>
+    </div>
+
+<script>
+    // --- 120-QUESTION ANATOMY ACADEMY DATABASE ---
+    const allQuestions = [
+        // ORIGINAL 80 ADVANCED QUESTIONS
+        { q: "Which specific neuroglial cells are responsible for producing the myelin sheath within the Central Nervous System?", opts: ["Schwann cells", "Oligodendrocytes", "Astrocytes", "Microglia"], a: 1, exp: "Oligodendrocytes myelinate axons in the CNS, whereas Schwann cells do this in the PNS." },
+        { q: "In a reflex arc, the sensory neuron that carries the impulse toward the central nervous system is also known as the:", opts: ["Efferent neuron", "Motor neuron", "Afferent neuron", "Interneuron"], a: 2, exp: "Afferent neurons carry signals toward the CNS; efferent neurons carry them away." },
+        { q: "Which part of the brainstem is directly continuous with the spinal cord and regulates vital autonomic functions like heart rate and blood pressure?", opts: ["Pons", "Midbrain", "Medulla oblongata", "Thalamus"], a: 2, exp: "The medulla oblongata controls vital autonomic functions." },
+        { q: "The deep groove that separates the right and left cerebral hemispheres is called the:", opts: ["Central sulcus", "Longitudinal fissure", "Corpus callosum", "Lateral sulcus"], a: 1, exp: "The longitudinal fissure divides the brain into two hemispheres." },
+        { q: "Which cranial nerve (Cranial Nerve X) wanders into the thorax and abdomen to provide parasympathetic control of the heart and digestive tract?", opts: ["Trigeminal nerve", "Vagus nerve", "Olfactory nerve", "Hypoglossal nerve"], a: 1, exp: "The Vagus nerve is the primary nerve of the parasympathetic nervous system." },
+        { q: "In resting neurons, the sodium-potassium pump actively transports:", opts: ["3 Na+ out and 2 K+ in", "2 Na+ out and 3 K+ in", "3 Na+ in and 2 K+ out", "2 Na+ in and 3 K+ out"], a: 0, exp: "The pump maintains the resting potential by moving 3 Sodium out for every 2 Potassium in." },
+        { q: "Which autoimmune disease is characterized by the destruction of the myelin sheath in the CNS, leading to plaque formation (sclerosis)?", opts: ["Parkinson's Disease", "Myasthenia Gravis", "Multiple Sclerosis", "Meningitis"], a: 2, exp: "Multiple Sclerosis (MS) involves demyelination in the brain and spinal cord." },
+        { q: "Which lobe of the cerebrum contains the primary visual cortex?", opts: ["Frontal", "Parietal", "Temporal", "Occipital"], a: 3, exp: "The occipital lobe is dedicated almost entirely to visual processing." },
+        { q: "The space between the arachnoid mater and pia mater, which contains cerebrospinal fluid, is the:", opts: ["Epidural space", "Subdural space", "Subarachnoid space", "Dural venous sinus"], a: 2, exp: "CSF circulates through the subarachnoid space to cushion the brain." },
+        { q: "Which neurotransmitter is most directly associated with the reward pathway and is severely depleted in Parkinson's disease?", opts: ["Acetylcholine", "Serotonin", "Dopamine", "GABA"], a: 2, exp: "Dopamine is crucial for movement and reward; its loss causes Parkinson's symptoms." },
+
+        { q: "Which structure in the inner ear contains the hair cells (mechanoreceptors) responsible for hearing?", opts: ["Saccule", "Organ of Corti", "Utricle", "Ampulla"], a: 1, exp: "The Organ of Corti, located within the cochlea, is the true receptor organ for hearing." },
+        { q: "The area of the retina that contains only cones and provides the highest visual acuity is the:", opts: ["Optic disc", "Macula lutea", "Fovea centralis", "Choroid"], a: 2, exp: "The fovea centralis is the center of the macula, packed tightly with cones." },
+        { q: "Which type of mechanoreceptor is located deep in the dermis and responds specifically to deep pressure and high-frequency vibration?", opts: ["Meissner's corpuscles", "Pacinian corpuscles", "Merkel discs", "Ruffini endings"], a: 1, exp: "Pacinian (lamellar) corpuscles look like cut onions and detect deep pressure." },
+        { q: "The dynamic equilibrium (balance during rotational head movements) is detected by receptors in the:", opts: ["Semicircular canals", "Cochlea", "Vestibule", "Eustachian tube"], a: 0, exp: "The semicircular canals detect rotational acceleration." },
+        { q: "Olfactory receptor cells are unique among sensory neurons because they:", opts: ["Do not use action potentials", "Are replaced regularly throughout life", "Bypass the thalamus entirely", "Both B and C"], a: 3, exp: "They regenerate and their pathways go directly to the olfactory cortex, bypassing the thalamus." },
+        { q: "What is the function of the auditory (Eustachian) tube?", opts: ["Transmitting sound to the brain", "Equalizing pressure on both sides of the tympanic membrane", "Producing earwax (cerumen)", "Housing the ossicles"], a: 1, exp: "The Eustachian tube connects the middle ear to the nasopharynx to equalize pressure." },
+        { q: "In the taste buds, which basic taste is triggered by the presence of hydrogen ions (H+)?", opts: ["Salty", "Sweet", "Sour", "Bitter"], a: 2, exp: "Acids contain H+ ions, which trigger the sour taste receptors." },
+        { q: "The transparent mucous membrane that lines the inner surface of the eyelids and covers the anterior sclera is the:", opts: ["Cornea", "Choroid", "Conjunctiva", "Retina"], a: 2, exp: "The conjunctiva protects the eye; its inflammation is called conjunctivitis (pink eye)." },
+        { q: "Which visual disorder is characterized by an abnormally high intraocular pressure that can damage the optic nerve?", opts: ["Cataracts", "Glaucoma", "Macular degeneration", "Astigmatism"], a: 1, exp: "Glaucoma is caused by a buildup of aqueous humor, increasing pressure." },
+        { q: "Light passing through the eye travels through structures in which order?", opts: ["Cornea, Lens, Aqueous humor, Vitreous humor", "Cornea, Aqueous humor, Lens, Vitreous humor", "Lens, Cornea, Vitreous humor, Aqueous humor", "Aqueous humor, Cornea, Lens, Vitreous humor"], a: 1, exp: "Light hits the cornea, passes the aqueous humor, goes through the lens, then the vitreous humor." },
+
+        { q: "Which hormone, secreted by the posterior pituitary, stimulates uterine contractions during labor?", opts: ["Prolactin", "Oxytocin", "Luteinizing Hormone (LH)", "Antidiuretic Hormone (ADH)"], a: 1, exp: "Oxytocin operates on a positive feedback loop to stimulate contractions." },
+        { q: "Which gland contains groups of cells called the Islets of Langerhans?", opts: ["Thyroid", "Adrenal cortex", "Pancreas", "Pineal gland"], a: 2, exp: "The Islets of Langerhans in the pancreas contain alpha and beta cells." },
+        { q: "If blood calcium levels drop too low, which hormone is released to stimulate osteoclasts and raise blood calcium?", opts: ["Calcitonin", "Thyroxine", "Parathyroid Hormone (PTH)", "Aldosterone"], a: 2, exp: "PTH increases blood calcium, while calcitonin (from the thyroid) lowers it." },
+        { q: "Which of the following is a steroid hormone produced by the adrenal cortex that helps regulate sodium and potassium balance?", opts: ["Cortisol", "Epinephrine", "Aldosterone", "Glucagon"], a: 2, exp: "Aldosterone is a mineralocorticoid that regulates salt and water balance." },
+        { q: "The hypothalamic-pituitary-adrenal (HPA) axis is heavily involved in the body's response to:", opts: ["Digestion", "Sleep", "Long-term stress", "Puberty"], a: 2, exp: "The HPA axis controls the release of cortisol in response to long-term stress." },
+        { q: "Which anterior pituitary hormone stimulates the thyroid gland to release T3 and T4?", opts: ["TRH (Thyrotropin-Releasing Hormone)", "TSH (Thyroid-Stimulating Hormone)", "ACTH", "GH (Growth Hormone)"], a: 1, exp: "TSH stimulates the thyroid. (TRH comes from the hypothalamus to stimulate the pituitary)." },
+        { q: "Type 1 Diabetes Mellitus is an autoimmune condition resulting in the destruction of which specific cells?", opts: ["Alpha cells in the pancreas", "Beta cells in the pancreas", "Follicular cells in the thyroid", "Chromaffin cells in the adrenal medulla"], a: 1, exp: "Beta cells produce insulin; their destruction leads to Type 1 Diabetes." },
+        { q: "Which hormone is synthesized from the amino acid tryptophan and regulates circadian rhythms?", opts: ["Serotonin", "Melatonin", "Thyroxine", "Epinephrine"], a: 1, exp: "Melatonin is produced by the pineal gland to regulate the sleep-wake cycle." },
+        { q: "Cushing's syndrome is an endocrine disorder caused by the prolonged overexposure to which hormone?", opts: ["Insulin", "Cortisol", "Growth Hormone", "Thyroxine"], a: 1, exp: "Excess cortisol leads to Cushing's syndrome, characterized by weight gain and high blood pressure." },
+        { q: "Unlike peptide hormones, steroid hormones interact with target cells by:", opts: ["Binding to receptors on the cell membrane", "Using cAMP as a second messenger", "Diffusing through the cell membrane and binding to intracellular receptors", "Opening ligand-gated ion channels"], a: 2, exp: "Steroid hormones are lipid-soluble, allowing them to enter the cell and alter gene expression directly." },
+
+        { q: "The deepest layer of the epidermis, where active mitosis (cell division) occurs, is the:", opts: ["Stratum corneum", "Stratum lucidum", "Stratum granulosum", "Stratum basale"], a: 3, exp: "The stratum basale (or germinativum) contains the stem cells that constantly divide." },
+        { q: "Which type of sweat gland is primarily responsible for thermoregulation and is found almost everywhere on the body?", opts: ["Apocrine glands", "Eccrine (merocrine) glands", "Sebaceous glands", "Ceruminous glands"], a: 1, exp: "Eccrine glands produce watery sweat to cool the body. Apocrine glands are found in armpits/groin." },
+        { q: "The Rule of Nines is used in clinical settings to estimate the:", opts: ["Risk of melanoma spreading", "Total body surface area affected by burns", "Number of months to heal a severe laceration", "Amount of fluid needed to treat eczema"], a: 1, exp: "The Rule of Nines divides the body into 9% sections to estimate burn severity." },
+        { q: "Which immune cells are located within the epidermis to patrol for invading pathogens?", opts: ["Melanocytes", "Merkel cells", "Langerhans (Dendritic) cells", "Mast cells"], a: 2, exp: "Langerhans cells are specialized macrophages in the skin." },
+        { q: "What is the primary protein found in the dermis that provides the skin with its tensile strength?", opts: ["Keratin", "Collagen", "Elastin", "Melanin"], a: 1, exp: "Collagen gives the dermis its strength, while elastin provides stretch." },
+        { q: "Which skin disorder is characterized by a hyperactive immune response causing epidermal cells to multiply up to 10 times faster than normal, creating silvery scales?", opts: ["Eczema", "Impetigo", "Psoriasis", "Cellulitis"], a: 2, exp: "Psoriasis is an autoimmune disease causing rapid cell turnover and scaly plaques." },
+        { q: "The pale, crescent-shaped area at the base of the human nail is called the:", opts: ["Cuticle", "Lunula", "Eponychium", "Hyponychium"], a: 1, exp: "The lunula is the visible part of the nail matrix." },
+        { q: "Cyanosis, a condition where the skin takes on a bluish tint, is a clinical sign of:", opts: ["Liver failure", "Poor oxygenation of the blood", "Fungal infection", "Excessive carotene intake"], a: 1, exp: "Cyanosis indicates hypoxia (low oxygen levels in the blood)." },
+        { q: "Which layer of the skin contains no blood vessels (is avascular)?", opts: ["Epidermis", "Papillary dermis", "Reticular dermis", "Hypodermis"], a: 0, exp: "The epidermis relies on diffusion from the underlying dermis for nutrients." },
+        { q: "Basal cell carcinoma is the most common form of skin cancer. From which epidermal layer does it originate?", opts: ["Stratum corneum", "Stratum lucidum", "Stratum spinosum", "Stratum basale"], a: 3, exp: "It arises from the rapidly dividing cells in the stratum basale." },
+
+        { q: "Which type of bone cell is responsible for breaking down bone matrix (bone resorption)?", opts: ["Osteoblasts", "Osteocytes", "Osteoclasts", "Osteoprogenitor cells"], a: 2, exp: "Osteoclasts dissolve bone to release calcium, while osteoblasts build bone." },
+        { q: "The shaft of a long bone is anatomically referred to as the:", opts: ["Epiphysis", "Diaphysis", "Metaphysis", "Periosteum"], a: 1, exp: "The diaphysis is the long shaft, while the epiphyses are the knobby ends." },
+        { q: "During fetal development, most bones of the skeleton are formed by replacing a hyaline cartilage model. This process is called:", opts: ["Intramembranous ossification", "Endochondral ossification", "Osteogenesis imperfecta", "Bone remodeling"], a: 1, exp: "Endochondral ossification turns cartilage models into bone." },
+        { q: "Which of the following bones is NOT part of the axial skeleton?", opts: ["Sphenoid bone", "Sacrum", "Scapula", "Sternum"], a: 2, exp: "The scapula (shoulder blade) is part of the appendicular skeleton." },
+        { q: "Freely movable joints, which possess a fluid-filled joint cavity, are classified functionally as:", opts: ["Synarthroses", "Amphiarthroses", "Diarthroses", "Symphyses"], a: 2, exp: "Diarthroses (synovial joints) are freely movable." },
+        { q: "Which cervical vertebra allows the head to shake 'no' by pivoting?", opts: ["Atlas (C1)", "Axis (C2)", "Vertebra prominens (C7)", "Thoracic 1 (T1)"], a: 1, exp: "The Axis (C2) contains the dens, which the Atlas (C1) pivots around." },
+        { q: "The small, interconnected canals that allow osteocytes to share nutrients and communicate within compact bone are called:", opts: ["Haversian canals", "Volkmann's canals", "Lacunae", "Canaliculi"], a: 3, exp: "Canaliculi are tiny channels connecting lacunae to each other and to the central canal." },
+        { q: "What covers the outer surface of a living bone and provides an anchor point for tendons and ligaments?", opts: ["Endosteum", "Articular cartilage", "Periosteum", "Synovial membrane"], a: 2, exp: "The periosteum is the tough fibrous membrane covering the bone." },
+        { q: "Which structural joint classification involves bones being joined exclusively by fibrocartilage or hyaline cartilage (e.g., the pubic symphysis)?", opts: ["Fibrous joints", "Cartilaginous joints", "Synovial joints", "Synostoses"], a: 1, exp: "Cartilaginous joints lack a cavity and are united by cartilage." },
+        { q: "In children, the growth plate responsible for the lengthwise growth of long bones is called the:", opts: ["Epiphyseal plate", "Articular cartilage", "Medullary cavity", "Nutrient foramen"], a: 0, exp: "The epiphyseal plate is a band of cartilage that eventually ossifies when growth stops." },
+
+        { q: "What is the name of the connective tissue sheath that surrounds an entire muscle (e.g., the entire biceps brachii)?", opts: ["Endomysium", "Perimysium", "Epimysium", "Sarcolemma"], a: 2, exp: "The epimysium covers the whole muscle. The perimysium covers fascicles, and endomysium covers individual fibers." },
+        { q: "During a muscle contraction, calcium ions bind to which specific protein to expose the active binding sites on actin?", opts: ["Tropomyosin", "Troponin", "Myosin", "Titin"], a: 1, exp: "Calcium binds to troponin, which then shifts tropomyosin away from the binding sites." },
+        { q: "What is a 'motor unit'?", opts: ["A single muscle fiber and its sarcomeres", "One motor neuron and all the muscle fibers it innervates", "The distance between two Z-discs", "A bundle of nerve fibers in the spinal cord"], a: 1, exp: "A motor neuron branches out to control multiple muscle fibers, collectively forming a motor unit." },
+        { q: "Which neurotransmitter is released at the neuromuscular junction to trigger a skeletal muscle contraction?", opts: ["Dopamine", "Epinephrine", "Acetylcholine (ACh)", "Serotonin"], a: 2, exp: "ACh diffuses across the synaptic cleft to initiate the muscle action potential." },
+        { q: "In which type of muscle contraction does the muscle increase tension but NOT change length (e.g., pushing against a brick wall)?", opts: ["Isotonic concentric", "Isotonic eccentric", "Isometric", "Tetanic"], a: 2, exp: "Isometric (same length) contractions generate force without moving the load." },
+        { q: "What is the specific function of the sarcoplasmic reticulum in a muscle cell?", opts: ["To produce ATP", "To store and release calcium ions", "To synthesize proteins", "To carry electrical signals deep into the cell"], a: 1, exp: "The sarcoplasmic reticulum acts as a calcium vault, releasing it when commanded by an action potential." },
+        { q: "The striated appearance of skeletal and cardiac muscle is due to the precise arrangement of:", opts: ["Myoglobin molecules", "Intercalated discs", "Myofilaments (actin and myosin) into sarcomeres", "Motor end plates"], a: 2, exp: "The overlapping bands of dark (myosin) and light (actin) filaments create striations." },
+        { q: "Which energy system provides immediate ATP for a short, explosive burst of muscle activity (lasting about 10-15 seconds)?", opts: ["Aerobic cellular respiration", "Anaerobic glycolysis", "Creatine phosphate (Direct Phosphorylation)", "Lactic acid fermentation"], a: 2, exp: "Creatine phosphate donates a phosphate group to ADP to instantly create ATP." },
+        { q: "A muscle that opposes or reverses a particular movement is called an:", opts: ["Agonist", "Antagonist", "Synergist", "Fixator"], a: 1, exp: "The antagonist yields to the action of the prime mover (agonist) to provide control." },
+        { q: "What unique structures in cardiac muscle allow electrical signals to pass rapidly from cell to cell so the heart beats as a coordinated unit?", opts: ["Synapses", "Nodes of Ranvier", "Intercalated discs (containing gap junctions)", "T-tubules"], a: 2, exp: "Intercalated discs connect cardiac muscle fibers mechanically and electrically." },
+
+        { q: "Which of the following hormones is highly involved in regulating the body's basal metabolic rate and requires iodine for its synthesis?", opts: ["Parathyroid hormone", "Thyroxine (T4)", "Aldosterone", "Glucagon"], a: 1, exp: "Thyroxine (T4) contains 4 iodine atoms and is the main metabolic hormone." },
+        { q: "The 'blind spot' in the human eye corresponds to the anatomical structure called the:", opts: ["Fovea centralis", "Optic disc", "Macula lutea", "Ciliary body"], a: 1, exp: "The optic disc is where the optic nerve exits, leaving no room for photoreceptors." },
+        { q: "Which bone forms the back and base of the skull and contains the foramen magnum?", opts: ["Sphenoid bone", "Temporal bone", "Occipital bone", "Parietal bone"], a: 2, exp: "The occipital bone contains the large hole (foramen magnum) for the spinal cord." },
+        { q: "In the context of blood calcium regulation, Parathyroid Hormone (PTH) and Calcitonin act as:", opts: ["Synergists", "Agonists", "Antagonists", "Catalysts"], a: 2, exp: "They have opposing effects: PTH raises blood calcium, Calcitonin lowers it." },
+        { q: "What is the thickest and toughest layer of the meninges?", opts: ["Pia mater", "Arachnoid mater", "Dura mater", "Choroid plexus"], a: 2, exp: "The Dura mater ('tough mother') is the outermost leathery layer." },
+        { q: "Which of the following is an example of a hinge joint?", opts: ["The radioulnar joint", "The hip joint", "The humeroulnar (elbow) joint", "The atlantoaxial joint"], a: 2, exp: "The elbow is a classic hinge joint allowing flexion and extension." },
+        { q: "Which skin cancer is the most common but least likely to metastasize (spread)?", opts: ["Melanoma", "Squamous cell carcinoma", "Basal cell carcinoma", "Osteosarcoma"], a: 2, exp: "Basal cell carcinoma accounts for most skin cancers but is highly curable." },
+        { q: "After a muscle contraction, what breaks down acetylcholine in the synaptic cleft to prevent continuous stimulation?", opts: ["Calcium", "Acetylcholinesterase (AChE)", "ATP", "Lactic acid"], a: 1, exp: "AChE is an enzyme that destroys ACh, allowing the muscle to relax." },
+        { q: "Which part of the ear contains the ampullae and detects angular (rotational) acceleration?", opts: ["Cochlea", "Utricle", "Saccule", "Semicircular canals"], a: 3, exp: "The three semicircular canals are oriented in different planes to detect rotation." },
+        { q: "The functional connection between a motor neuron and a muscle fiber is specifically called the:", opts: ["Motor end plate", "Neuromuscular junction", "Synaptic cleft", "Action potential"], a: 1, exp: "The neuromuscular junction is the synapse between the neuron and the muscle." },
+
+        // 40 BRAND NEW QUESTIONS (Skin, Nails, Joints, Muscles)
+        // Skin Layers
+        { q: "Which layer of the epidermis is found ONLY in thick skin, such as the palms of the hands and soles of the feet?", opts: ["Stratum basale", "Stratum corneum", "Stratum lucidum", "Stratum spinosum"], a: 2, exp: "The stratum lucidum is a clear layer of dead skin cells found only in thick skin." },
+        { q: "Which layer of the integumentary system is primarily composed of adipose (fat) tissue?", opts: ["Epidermis", "Papillary dermis", "Reticular dermis", "Hypodermis"], a: 3, exp: "The hypodermis (subcutaneous layer) is mostly fat used for insulation and energy storage." },
+        { q: "What is the most superficial layer of the epidermis, consisting entirely of dead, keratinized cells?", opts: ["Stratum corneum", "Stratum lucidum", "Stratum granulosum", "Stratum basale"], a: 0, exp: "The stratum corneum is the top layer of dead, flaky skin cells." },
+        { q: "Which layer of the dermis contains the dermal papillae that form the ridges we know as fingerprints?", opts: ["Reticular layer", "Hypodermis", "Papillary layer", "Stratum basale"], a: 2, exp: "The papillary layer sits just beneath the epidermis and creates fingerprints." },
+        { q: "In which epidermal layer are melanocytes (pigment-producing cells) primarily located?", opts: ["Stratum corneum", "Stratum granulosum", "Stratum basale", "Stratum spinosum"], a: 2, exp: "Melanocytes sit in the deepest layer, the stratum basale." },
+        { q: "Which skin layer contains absolutely no blood vessels and relies entirely on diffusion for its nutrients?", opts: ["Epidermis", "Dermis", "Hypodermis", "Subcutaneous layer"], a: 0, exp: "The epidermis is avascular (lacks blood vessels)." },
+        { q: "The reticular layer, containing dense irregular connective tissue, makes up the vast majority of which skin region?", opts: ["Epidermis", "Dermis", "Hypodermis", "Fascia"], a: 1, exp: "The reticular layer makes up about 80% of the dermis." },
+        { q: "Which layer of the epidermis is known as the 'spiny' layer due to the presence of desmosomes connecting the cells?", opts: ["Stratum corneum", "Stratum lucidum", "Stratum granulosum", "Stratum spinosum"], a: 3, exp: "The stratum spinosum looks spiny under a microscope due to desmosomes." },
+        { q: "True or False: The hypodermis is technically not considered a true layer of the skin.", opts: ["True", "False", "Only in children", "Only in the elderly"], a: 0, exp: "True. It is a subcutaneous layer below the actual skin (epidermis and dermis)." },
+        { q: "Which layer of the skin houses the majority of hair follicles, sweat glands, and sebaceous glands?", opts: ["Epidermis", "Dermis", "Hypodermis", "Muscle layer"], a: 1, exp: "The dermis is the thick middle layer that houses these appendages." },
+
+        // Nail Anatomy
+        { q: "What is the actively growing part of the nail located under the skin at the base of the finger?", opts: ["Nail plate", "Nail bed", "Nail matrix", "Cuticle"], a: 2, exp: "The nail matrix generates new nail cells." },
+        { q: "The visible, hard, keratinized part of the nail that you paint with nail polish is called the:", opts: ["Nail root", "Nail bed", "Nail plate", "Lunula"], a: 2, exp: "The nail plate is the hard outer surface." },
+        { q: "The pale, half-moon-shaped area visible at the base of the nail is the:", opts: ["Cuticle", "Lunula", "Hyponychium", "Eponychium"], a: 1, exp: "The lunula is the visible portion of the distal nail matrix." },
+        { q: "The living tissue upon which the nail plate rests and slides forward as it grows is called the:", opts: ["Nail bed", "Nail root", "Lunula", "Cuticle"], a: 0, exp: "The nail bed sits directly beneath the nail plate." },
+        { q: "The fold of dead skin that overlaps the base of the nail, also formally known as the eponychium, is the:", opts: ["Hyponychium", "Cuticle", "Lunula", "Nail matrix"], a: 1, exp: "The cuticle (eponychium) seals the base of the nail to prevent infection." },
+        { q: "The thickened region of skin beneath the free edge of the nail that seals it to the fingertip is the:", opts: ["Eponychium", "Hyponychium", "Lunula", "Nail root"], a: 1, exp: "The hyponychium protects the nail bed from dirt and debris." },
+        { q: "Nails are basically heavily keratinized modifications of which skin layer?", opts: ["Epidermis", "Dermis", "Hypodermis", "Fascia"], a: 0, exp: "Nails and hair are derived from the epidermis." },
+        { q: "What gives the majority of the nail bed its characteristic pinkish appearance?", opts: ["Melanin", "Keratin", "Underlying blood capillaries", "Adipose tissue"], a: 2, exp: "The rich blood supply in the dermis beneath the nail bed makes it pink." },
+        { q: "Inflammation or infection of the skin fold surrounding the nail is medically called:", opts: ["Onychomycosis", "Paronychia", "Dermatitis", "Psoriasis"], a: 1, exp: "Paronychia is an infection of the tissue adjacent to a nail." },
+        { q: "Which tough, fibrous protein forms the primary structural component of the nail plate?", opts: ["Collagen", "Elastin", "Keratin", "Myosin"], a: 2, exp: "Keratin makes nails and hair hard and water-resistant." },
+
+        // Joint Types
+        { q: "A joint that is freely movable is functionally classified as a:", opts: ["Synarthrosis", "Amphiarthrosis", "Diarthrosis", "Symphysis"], a: 2, exp: "Diarthroses (synovial joints) are freely movable." },
+        { q: "The sutures of the skull are structurally classified as what type of joint?", opts: ["Synovial", "Cartilaginous", "Fibrous", "Gliding"], a: 2, exp: "Fibrous joints are connected by dense connective tissue and are usually immovable." },
+        { q: "Which type of synovial joint allows rotation around a central axis, like turning the head side to side?", opts: ["Hinge joint", "Pivot joint", "Saddle joint", "Condyloid joint"], a: 1, exp: "A pivot joint allows rotational movement." },
+        { q: "The knee and elbow are classic examples of which type of synovial joint?", opts: ["Hinge joint", "Pivot joint", "Ball-and-socket joint", "Plane joint"], a: 0, exp: "Hinge joints allow movement in only one plane, like a door." },
+        { q: "The shoulder and hip are examples of which highly mobile joint?", opts: ["Condyloid joint", "Saddle joint", "Ball-and-socket joint", "Pivot joint"], a: 2, exp: "Ball-and-socket joints offer the widest range of motion." },
+        { q: "The intervertebral discs and the pubic symphysis are examples of which type of joint?", opts: ["Fibrous", "Cartilaginous", "Synovial", "Synarthrosis"], a: 1, exp: "Cartilaginous joints allow slight movement and absorb shock." },
+        { q: "A joint that is completely immovable is functionally classified as a:", opts: ["Diarthrosis", "Amphiarthrosis", "Synarthrosis", "Synovial joint"], a: 2, exp: "Synarthroses are immovable joints." },
+        { q: "Which type of joint is found at the base of the thumb and allows it to cross over the palm (opposition)?", opts: ["Hinge joint", "Saddle joint", "Pivot joint", "Gliding joint"], a: 1, exp: "The carpometacarpal joint of the thumb is a saddle joint." },
+        { q: "Fluid-filled sacs that reduce friction between bones, tendons, and ligaments around synovial joints are called:", opts: ["Menisci", "Bursae", "Fascia", "Articular discs"], a: 1, exp: "Bursae act as ball bearings to reduce friction in joints." },
+        { q: "Joints where flat bone surfaces slide over one another, like in the carpals of the wrist, are:", opts: ["Hinge joints", "Gliding (Plane) joints", "Saddle joints", "Pivot joints"], a: 1, exp: "Gliding joints allow short, slipping movements." },
+
+        // Muscle Contractions
+        { q: "A muscle contraction where the muscle generates tension but does NOT change length is called:", opts: ["Concentric", "Eccentric", "Isometric", "Isotonic"], a: 2, exp: "Isometric means 'same length'. The muscle fires but the joint doesn't move." },
+        { q: "A muscle contraction where the muscle shortens while generating force is called:", opts: ["Concentric", "Eccentric", "Isometric", "Tetanic"], a: 0, exp: "Concentric contractions occur when the muscle shortens." },
+        { q: "A muscle contraction where the muscle lengthens while under tension (like slowly lowering a heavy weight) is called:", opts: ["Concentric", "Eccentric", "Isometric", "Twitch"], a: 1, exp: "Eccentric contractions control the lengthening of a muscle." },
+        { q: "Both concentric and eccentric contractions are forms of which overall type of contraction?", opts: ["Isometric", "Isotonic", "Tetanic", "Spastic"], a: 1, exp: "Isotonic means 'same tension'. The length changes while the tension stays relatively constant." },
+        { q: "Pushing with all your might against a solid, immovable brick wall is an example of which type of contraction?", opts: ["Concentric", "Eccentric", "Isotonic", "Isometric"], a: 3, exp: "Because the wall doesn't move, the muscle length doesn't change (Isometric)." },
+        { q: "Doing a bicep curl (bringing the dumbbell UP toward the shoulder) is an example of which contraction for the biceps?", opts: ["Isometric", "Concentric", "Eccentric", "Passive"], a: 1, exp: "The bicep is shortening, which is a concentric contraction." },
+        { q: "In an isotonic contraction, the tension remains relatively constant while the muscle changes:", opts: ["Temperature", "Length", "Color", "Fiber type"], a: 1, exp: "Isotonic contractions involve a change in muscle length." },
+        { q: "Which type of contraction causes the most micro-tears and is most associated with delayed onset muscle soreness (DOMS)?", opts: ["Concentric", "Isometric", "Eccentric", "Twitch"], a: 2, exp: "Eccentric (lengthening) contractions cause the most muscle damage and subsequent soreness." },
+        { q: "Holding a plank position for one minute involves mostly what type of muscle contraction?", opts: ["Concentric", "Eccentric", "Isometric", "Isotonic"], a: 2, exp: "Your muscles are firing hard to keep you up, but you aren't moving (Isometric)." },
+        { q: "If a muscle's force is greater than the resistance applied to it, the muscle will shorten. This describes a:", opts: ["Concentric contraction", "Eccentric contraction", "Isometric contraction", "Passive stretch"], a: 0, exp: "Force > Resistance results in a concentric (shortening) contraction." }
+    ];
+
+    // Ranger Rick Jokes Milestones
+    const milestones = [
+        { icon: "🦖", q: "What were prehistoric sleepovers called?", a: "Dino-SNORES." },
+        { icon: "🐝", q: "What's a bee's favorite musical?", a: "Stinging in the Rain." },
+        { icon: "👑", q: "What kind of cow wears a crown?", a: "A dairy queen." },
+        { icon: "🐊", q: "Which reptile always knows what time it is?", a: "A grandfather croc." },
+        { icon: "🦇", q: "What animal sewed the first American flag?", a: "Bat-sy Ross." },
+        { icon: "🐜", q: "What's an aardvark's favorite pizza topping?", a: "Ant-chovies." },
+        { icon: "🦑", q: "What makes a jellyfish laugh?", a: "Ten tickles." },
+        { icon: "🐕", q: "What are a dog's favorite pizza toppings?", a: "Pupperoni and muttzarella." },
+        { icon: "🐻", q: "What bear likes to go out in the rain?", a: "Drizzly bears." },
+        { icon: "🎨", q: "What bird is the greatest artist?", a: "Leonardo da Finchy." },
+        { icon: "🦉", q: "What do you call an owl with a sore throat?", a: "A bird that doesn't give a hoot!" },
+        { icon: "🐢", q: "What do you call a turtle who takes up photography?", a: "A snapping turtle!" }
+    ];
+
+    // --- GAME STATE ---
+    let players = [];
+    let team1 = [];
+    let team2 = [];
+    let currentTeam = 1; 
+    let currentTurnIndexT1 = 0;
+    let currentTurnIndexT2 = 0;
+    let scores = { 1: 0, 2: 0 };
+    let questionIndex = 0;
+    let correctAnswersSinceLastJoke = 0; 
+    let milestoneIndex = 0;
+    let gameQuestions = [];
+
+    // --- INITIALIZATION ---
+    window.onload = () => {
+        // Shuffle questions
+        gameQuestions = allQuestions.sort(() => Math.random() - 0.5);
+        document.getElementById('q-total').innerText = gameQuestions.length;
+    };
+
+    // --- TEAM GENERATION ---
+    function generateTeams() {
+        const checkboxes = document.querySelectorAll('#screen-selection input:checked');
+        players = Array.from(checkboxes).map(cb => cb.value);
+
+        if (players.length === 0) {
+            alert("Please select at least 1 player!");
+            return;
+        }
+
+        // Alternate assignments
+        let isTeam1 = true;
+        players.forEach(player => {
+            if (isTeam1) team1.push(player);
+            else team2.push(player);
+            isTeam1 = !isTeam1; 
+        });
+
+        document.getElementById('team1-list').innerHTML = team1.length > 0 ? team1.map(p => `<li>${p}</li>`).join('') : '<li>No players</li>';
+        document.getElementById('team2-list').innerHTML = team2.length > 0 ? team2.map(p => `<li>${p}</li>`).join('') : '<li>No players</li>';
+
+        document.getElementById('screen-selection').classList.add('hidden');
+        document.getElementById('screen-teams').classList.remove('hidden');
+    }
+
+    // --- START TRIVIA ---
+    function startGame() {
+        document.getElementById('screen-teams').classList.add('hidden');
+        document.getElementById('scoreboard').style.display = 'flex';
+        document.getElementById('turn-banner').classList.remove('hidden');
+        document.getElementById('screen-game').classList.remove('hidden');
+        
+        loadQuestion();
+    }
+
+    // --- RENDER QUESTION ---
+    function loadQuestion() {
+        document.getElementById('feedback-area').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+        document.getElementById('options-container').innerHTML = '';
+        
+        // Update turn indicator
+        const banner = document.getElementById('turn-banner');
+        let currentPlayerName = "";
+
+        if (currentTeam === 1) {
+            if (team1.length > 0) {
+                currentPlayerName = team1[currentTurnIndexT1 % team1.length];
+                currentTurnIndexT1++;
+            }
+            banner.innerText = `${currentPlayerName ? currentPlayerName + "'s Turn " : ""} (Team 1)`;
+            banner.style.backgroundColor = "var(--team1)";
+        } else {
+            if (team2.length > 0) {
+                currentPlayerName = team2[currentTurnIndexT2 % team2.length];
+                currentTurnIndexT2++;
+            }
+            banner.innerText = `${currentPlayerName ? currentPlayerName + "'s Turn " : ""} (Team 2)`;
+            banner.style.backgroundColor = "var(--team2)";
+        }
+
+        const qData = gameQuestions[questionIndex];
+        document.getElementById('question-text').innerText = qData.q;
+        document.getElementById('options-container').style.display = 'flex';
+        
+        qData.opts.forEach((optText, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = optText;
+            btn.onclick = () => submitMCQAnswer(i, btn);
+            document.getElementById('options-container').appendChild(btn);
+        });
+    }
+
+    // --- HANDLE MCQ ANSWER ---
+    function submitMCQAnswer(selectedIndex, btnElement) {
+        const qData = gameQuestions[questionIndex];
+        const isCorrect = (selectedIndex === qData.a);
+
+        const allBtns = document.querySelectorAll('.option-btn');
+        allBtns.forEach((btn, i) => {
+            btn.disabled = true;
+            if (i === qData.a) btn.classList.add('correct');
+        });
+
+        const feedbackArea = document.getElementById('feedback-area');
+        feedbackArea.style.display = 'block';
+
+        if (isCorrect) {
+            scores[currentTeam] += 1;
+            correctAnswersSinceLastJoke += 1; 
+            
+            document.getElementById(`s${currentTeam}`).innerText = scores[currentTeam];
+            feedbackArea.className = "show-correct";
+            document.getElementById('feedback-text').innerHTML = `<strong>Correct! +1 Point to Team ${currentTeam}</strong><br><br>${qData.exp}`;
+        } else {
+            btnElement.classList.add('wrong');
+            feedbackArea.className = "show-wrong";
+            document.getElementById('feedback-text').innerHTML = `<strong>Incorrect!</strong><br><br>${qData.exp}`;
+        }
+
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    // --- NEXT QUESTION & MILESTONES ---
+    function nextQuestion() {
+        // Trigger joke if 3 correct answers have occurred since the last joke
+        if (correctAnswersSinceLastJoke >= 3 && questionIndex < gameQuestions.length - 1) {
+            correctAnswersSinceLastJoke = 0; // Reset counter
+            showMilestone();
+            return; 
+        }
+        proceedToNext();
+    }
+
+    function proceedToNext() {
+        questionIndex++;
+        
+        if (questionIndex >= gameQuestions.length) {
+            showResults();
+        } else {
+            document.getElementById('q-counter').innerText = questionIndex + 1;
+            if (currentTeam === 1 && team2.length > 0) currentTeam = 2;
+            else if (currentTeam === 2 && team1.length > 0) currentTeam = 1;
+            loadQuestion();
+        }
+    }
+
+    function showMilestone() {
+        const overlay = document.getElementById('milestone-overlay');
+        const m = milestones[milestoneIndex % milestones.length];
+        
+        document.getElementById('milestone-icon').innerText = m.icon;
+        document.getElementById('milestone-q').innerText = m.q;
+        document.getElementById('milestone-a').innerText = m.a;
+        
+        overlay.classList.add('active');
+        milestoneIndex++;
+    }
+
+    function closeMilestone() {
+        document.getElementById('milestone-overlay').classList.remove('active');
+        proceedToNext();
+    }
+
+    // --- SHOW RESULTS ---
+    function showResults() {
+        document.getElementById('screen-game').classList.add('hidden');
+        document.getElementById('scoreboard').style.display = 'none';
+        document.getElementById('turn-banner').classList.add('hidden');
+        document.getElementById('screen-results').classList.remove('hidden');
+
+        document.getElementById('final-s1').innerText = scores[1];
+        document.getElementById('final-s2').innerText = scores[2];
+
+        const winnerText = document.getElementById('winner-text');
+        if (scores[1] > scores[2]) {
+            winnerText.innerText = "Team 1 Wins! 🏆";
+            winnerText.style.color = "var(--team1)";
+        } else if (scores[2] > scores[1]) {
+            winnerText.innerText = "Team 2 Wins! 🏆";
+            winnerText.style.color = "var(--team2)";
+        } else {
+            winnerText.innerText = "It's a Tie! 🤝";
+            winnerText.style.color = "var(--primary)";
+        }
+    }
+</script>
+
+</body>
+</html>
